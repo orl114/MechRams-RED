@@ -1,17 +1,16 @@
 package org.firstinspires.ftc.teamcode.Init;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 
 public class Robot {
 
-    public DcMotor motorIntake;
-    public DcMotor Shoot;
+    // El shooter y la torreta NO están aquí: los controla DriveIntakeSlideRPinpoint directamente.
 
-    public Servo servoEmpuje1;
-    public Servo servoEmpuje2;
+    public DcMotorEx mI1; // motor de ADELANTE del intake
+    public DcMotorEx mI2; // motor de ATRÁS del intake
 
     private static Telemetry telemetry;
 
@@ -19,82 +18,25 @@ public class Robot {
 
         Robot.telemetry = telemetry;
 
-        // =========================
-        // MOTORES
-        // =========================
+        mI1 = hardwareMap.get(DcMotorEx.class, "mI1");
+        mI1.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        mI1.setDirection(DcMotor.Direction.REVERSE);
+        mI1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
-        motorIntake = hardwareMap.get(
-                DcMotor.class,
-                "mI"
-        );
-
-        Shoot = hardwareMap.get(
-                DcMotor.class,
-                "shoot"
-        );
-
-        // =========================
-        // SERVOS
-        // =========================
-
-        servoEmpuje1 = hardwareMap.get(
-                Servo.class,
-                "servoEmpuje1"
-        );
-
-        servoEmpuje2 = hardwareMap.get(
-                Servo.class,
-                "servoEmpuje2"
-        );
-
-        // Invertir servo 2
-        servoEmpuje2.setDirection(
-                Servo.Direction.REVERSE
-        );
-
-        // =========================
-        // INTAKE
-        // =========================
-
-        motorIntake.setMode(
-                DcMotor.RunMode.RUN_WITHOUT_ENCODER
-        );
-
-        motorIntake.setZeroPowerBehavior(
-                DcMotor.ZeroPowerBehavior.BRAKE
-        );
+        mI2 = hardwareMap.get(DcMotorEx.class, "mI2");
+        mI2.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
+        mI2.setDirection(DcMotor.Direction.REVERSE);
+        mI2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
 
         telemetry.addLine("Robot listo");
         telemetry.update();
     }
 
-    // =========================
-    // INTAKE
-    // =========================
-
+    // Mueve los dos motores del intake juntos, para OpModes que no necesitan controlarlos
+    // por separado (por ejemplo LimelightAutoAlign). El TeleOp principal los controla por
+    // separado directamente con robot.mI1 / robot.mI2.
     public void moveIntake(double power) {
-        motorIntake.setPower(power);
-    }
-
-    // =========================
-    // SERVOS EMPUJE
-    // =========================
-
-    public void moveServos() {
-        servoEmpuje1.setPosition(1);
-        servoEmpuje2.setPosition(1);
-    }
-
-    public void stopServos() {
-        servoEmpuje1.setPosition(0.5);
-        servoEmpuje2.setPosition(0.5);
-    }
-
-    // =========================
-    // SHOOTER
-    // =========================
-
-    public void moveMotorShoot(double power) {
-        Shoot.setPower(power);
+        mI1.setPower(power);
+        mI2.setPower(power);
     }
 }

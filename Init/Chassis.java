@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.Init;
 
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 
@@ -11,8 +12,18 @@ public class Chassis {
     private final DcMotor rightFront, rightRear, leftFront, leftRear;
     private static Telemetry telemetry;
 
+    // OpMode dueño del chasis (puede ser null). Se usa para salir de los while de los
+    // movimientos con encoder cuando se presiona STOP.
+    private final LinearOpMode opMode;
+
     public Chassis(HardwareMap hardwareMap, Telemetry telemetry) {
+        this(hardwareMap, telemetry, null);
+    }
+
+    // Recomendado: new Chassis(hardwareMap, telemetry, this) desde un LinearOpMode.
+    public Chassis(HardwareMap hardwareMap, Telemetry telemetry, LinearOpMode opMode) {
         Chassis.telemetry = telemetry;
+        this.opMode = opMode;
 
         rightFront = hardwareMap.get(DcMotor.class, "FR");
         rightRear = hardwareMap.get(DcMotor.class, "BR");
@@ -120,6 +131,28 @@ public class Chassis {
         );
     }
 
+    /**
+     * Para autónomos: mueve el chasis respecto al robot, SIN zona muerta (move2 ignora todo lo
+     * menor a 0.2, y en un autónomo eso hace que se pare antes de llegar).
+     * forward + = adelante, right + = de lado a la derecha, turnCW + = girar a la derecha.
+     * Usa las mismas direcciones de motores que el TeleOp con move2(-forward, right, turnCW).
+     * Si alguna potencia pasa de 1, se reducen todas en proporción para no deformar el movimiento.
+     */
+    public void driveRobotCentric(double forward, double right, double turnCW) {
+        double rf = forward - right - turnCW;
+        double rr = forward + right - turnCW;
+        double lf = -forward - right - turnCW;
+        double lr = -forward + right - turnCW;
+
+        double max = Math.max(1.0, Math.max(Math.max(Math.abs(rf), Math.abs(rr)),
+                Math.max(Math.abs(lf), Math.abs(lr))));
+
+        rightFront.setPower(rf / max);
+        rightRear.setPower(rr / max);
+        leftFront.setPower(lf / max);
+        leftRear.setPower(lr / max);
+    }
+
     // Solo para control programático. No usar directamente con joysticks.
     public void moveRaw(double forwardPower, double leftPower, double turnPower) {
 
@@ -152,6 +185,16 @@ public class Chassis {
         leftRear.setPower(
                 (-forwardPower - leftPower + turnPower) / powerFactor
         );
+    }
+
+    // true mientras el OpMode siga corriendo. Con el OpMode conocido usa opModeIsActive();
+    // si se creó con el constructor viejo (sin OpMode), usa la interrupción del hilo,
+    // que el SDK activa al presionar STOP en un LinearOpMode.
+    private boolean isActive() {
+        if (opMode != null) {
+            return opMode.opModeIsActive();
+        }
+        return !Thread.currentThread().isInterrupted();
     }
 
     private double normalizeInput(double value) {
@@ -243,7 +286,8 @@ public class Chassis {
 
         setMotorPower(speed);
 
-        while (rightFront.isBusy() &&
+        while (isActive() &&
+                rightFront.isBusy() &&
                 rightRear.isBusy() &&
                 leftFront.isBusy() &&
                 leftRear.isBusy()) {
@@ -282,7 +326,8 @@ public class Chassis {
 
         setMotorPower(speed);
 
-        while (rightFront.isBusy() &&
+        while (isActive() &&
+                rightFront.isBusy() &&
                 rightRear.isBusy() &&
                 leftFront.isBusy() &&
                 leftRear.isBusy()) {
@@ -321,7 +366,8 @@ public class Chassis {
 
         setMotorPower(speed);
 
-        while (rightFront.isBusy() &&
+        while (isActive() &&
+                rightFront.isBusy() &&
                 rightRear.isBusy() &&
                 leftFront.isBusy() &&
                 leftRear.isBusy()) {
